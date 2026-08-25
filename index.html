@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#2563eb">
+<meta name="description" content="সহজ পারিবারিক আয়-ব্যয়ের হিসাব">
+<link rel="manifest" href="manifest.json">
+<title>পারিবারিক হিসাব</title>
+<style>
+:root{--primary:#2563eb;--bg:#f3f6fb;--card:#fff;--text:#172033;--muted:#64748b;--danger:#dc2626;--success:#059669;--border:#e2e8f0}
+*{box-sizing:border-box} body{margin:0;font-family:system-ui,-apple-system,"Noto Sans Bengali",sans-serif;background:var(--bg);color:var(--text)}
+header{background:linear-gradient(135deg,#2563eb,#4f46e5);color:white;padding:18px 16px 22px;position:sticky;top:0;z-index:10}
+.header-row{display:flex;justify-content:space-between;align-items:center;gap:12px}.brand{font-size:22px;font-weight:800}.subtitle{font-size:12px;opacity:.9;margin-top:3px}
+.container{max-width:900px;margin:auto;padding:14px 14px 90px}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:-10px;position:relative;z-index:11}
+.card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:14px;box-shadow:0 5px 18px #0000000b}
+.stat-title{font-size:12px;color:var(--muted)}.stat-value{font-size:20px;font-weight:800;margin-top:5px}.income{color:var(--success)}.expense{color:var(--danger)}
+.section{margin-top:16px}.section h2{font-size:17px;margin:0 0 10px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+label{font-size:12px;color:var(--muted);display:block;margin-bottom:5px}
+input,select,textarea{width:100%;padding:12px;border:1px solid var(--border);border-radius:11px;background:#fff;font:inherit;color:var(--text)}
+textarea{min-height:70px;resize:vertical}
+button{border:0;border-radius:11px;padding:11px 14px;font:inherit;font-weight:700;cursor:pointer}
+.primary{background:var(--primary);color:#fff}.secondary{background:#e8eefc;color:#1e40af}.danger{background:#fee2e2;color:#991b1b}.success{background:#d1fae5;color:#065f46}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.tabs{display:flex;gap:7px;overflow:auto;padding:4px 0 2px;margin:12px 0}.tab{white-space:nowrap;background:#fff;border:1px solid var(--border);color:#475569}.tab.active{background:var(--primary);color:#fff;border-color:var(--primary)}
+.panel{display:none}.panel.active{display:block}
+table{width:100%;border-collapse:collapse;font-size:13px}th,td{padding:9px 6px;border-bottom:1px solid var(--border);text-align:left;vertical-align:top}th{color:var(--muted);font-size:11px}
+.empty{text-align:center;color:var(--muted);padding:25px}.member{display:flex;justify-content:space-between;align-items:center;padding:11px 0;border-bottom:1px solid var(--border)}
+.small{font-size:12px;color:var(--muted)}.pill{display:inline-block;padding:3px 8px;border-radius:99px;font-size:11px;font-weight:700}.pill.in{background:#d1fae5;color:#065f46}.pill.out{background:#fee2e2;color:#991b1b}
+footer{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--border);padding:9px;text-align:center;z-index:20}.footer-inner{max-width:900px;margin:auto;display:flex;justify-content:space-around}.footer-inner button{background:transparent;color:#64748b;font-size:11px;padding:5px}.footer-inner button.active{color:var(--primary)}
+.modal{display:none;position:fixed;inset:0;background:#0008;z-index:50;padding:20px;align-items:center;justify-content:center}.modal.show{display:flex}.modal-box{background:#fff;border-radius:18px;padding:18px;width:min(500px,100%);max-height:90vh;overflow:auto}
+@media(max-width:600px){.cards{grid-template-columns:1fr 1fr 1fr}.stat-value{font-size:15px}.grid2{grid-template-columns:1fr}.container{padding-left:10px;padding-right:10px}}
+@media print{header,footer,.tabs,.actions,.no-print{display:none!important}.print-title{display:block!important;text-align:center;margin:0 0 14px;padding:0 0 10px;border-bottom:2px solid #111}.print-title div{font-size:20px;font-weight:800}.print-title strong{display:block;font-size:17px;margin-top:3px}.print-title span{display:block;font-size:12px;margin-top:3px;color:#444}body{background:#fff}.container{padding:0}.card{box-shadow:none}}
+.print-title{display:none}
+</style>
+</head>
+<body>
+<header>
+  <div id="offlineStatus" style="font-size:11px;margin-bottom:6px;opacity:.9">● অফলাইন প্রস্তুত হচ্ছে...</div>
+  <div class="header-row">
+    <div><div class="brand">🏠 পারিবারিক হিসাব</div><div class="subtitle">আপনার পরিবারের আয় ও ব্যয়ের সহজ ব্যবস্থাপনা</div></div>
+    <button class="secondary" onclick="openSettings()">⚙️ সেটিং</button>
+  </div>
+</header>
+
+<div class="container">
+  <div class="cards">
+    <div class="card"><div class="stat-title">মোট আয়</div><div id="totalIncome" class="stat-value income">৳ 0</div></div>
+    <div class="card"><div class="stat-title">মোট খরচ</div><div id="totalExpense" class="stat-value expense">৳ 0</div></div>
+    <div class="card"><div class="stat-title">ব্যালেন্স</div><div id="balance" class="stat-value">৳ 0</div></div>
+  </div>
+
+  <div class="tabs no-print">
+    <button class="tab active" onclick="showPanel('home',this)">হোম</button>
+    <button class="tab" onclick="showPanel('entry',this)">আয়/খরচ</button>
+    <button class="tab" onclick="showPanel('members',this)">সদস্য</button>
+    <button class="tab" onclick="showPanel('report',this)">রিপোর্ট</button>
+  </div>
+
+  <section id="home" class="panel active">
+    <div class="section card">
+      <h2>আজকের হিসাব</h2>
+      <div id="todaySummary" class="small">আজ কোনো লেনদেন নেই।</div>
+    </div>
+    <div class="section card">
+      <h2>সাম্প্রতিক লেনদেন</h2>
+      <div id="recentList"></div>
+    </div>
+  </section>
+
+  <section id="entry" class="panel">
+    <div class="section card">
+      <h2>নতুন লেনদেন</h2>
+      <div class="grid2">
+        <div><label>ধরন</label><select id="type"><option value="income">আয়</option><option value="expense">খরচ</option></select></div>
+        <div><label>তারিখ</label><input id="date" type="date"></div>
+        <div><label>পরিমাণ (৳)</label><input id="amount" type="number" min="0" step="0.01" placeholder="যেমন 500"></div>
+        <div><label>ক্যাটাগরি</label><select id="category"></select></div>
+      </div>
+      <div style="margin-top:10px"><label>কে/কার জন্য</label><input id="person" placeholder="নাম"></div>
+      <div style="margin-top:10px"><label>নোট</label><textarea id="note" placeholder="প্রয়োজনে বিস্তারিত লিখুন"></textarea></div>
+      <div class="actions"><button class="primary" onclick="addTransaction()">💾 হিসাব সেভ করুন</button><button class="secondary" onclick="clearEntry()">পরিষ্কার</button></div>
+    </div>
+  </section>
+
+  <section id="members" class="panel">
+    <div class="section card">
+      <h2>পরিবারের সদস্য</h2>
+      <div class="grid2"><input id="memberName" placeholder="সদস্যের নাম"><button class="primary" onclick="addMember()">+ সদস্য যোগ</button></div>
+      <div id="memberList" style="margin-top:10px"></div>
+    </div>
+  </section>
+
+  <section id="report" class="panel">
+    <div class="print-title"><div id="printFamilyName">আমার পরিবার</div><strong>মাসিক আয়-ব্যয়ের হিসাব</strong><span id="printMonth"></span></div>
+    <div class="section card">
+      <h2>মাসিক রিপোর্ট</h2>
+      <div class="grid2">
+        <div><label>মাস নির্বাচন</label><input id="reportMonth" type="month"></div>
+        <div style="display:flex;align-items:end"><button class="primary" style="width:100%" onclick="renderReport()">রিপোর্ট দেখুন</button></div>
+      </div>
+      <div id="reportBox" style="margin-top:14px"></div>
+      <div class="actions no-print"><button class="secondary" onclick="window.print()">🖨️ প্রিন্ট</button><button class="success" onclick="exportData()">⬇️ ব্যাকআপ</button><button class="secondary" onclick="document.getElementById('importFile').click()">⬆️ Restore</button><input id="importFile" type="file" accept=".json" style="display:none" onchange="importData(event)"></div>
+    </div>
+    <div class="section card">
+      <h2>সব লেনদেন</h2>
+      <div id="allTransactions"></div>
+    </div>
+  </section>
+</div>
+
+<footer class="no-print"><div class="footer-inner">
+  <button class="active" onclick="showPanel('home',document.querySelectorAll('.tab')[0])">🏠<br>হোম</button>
+  <button onclick="showPanel('entry',document.querySelectorAll('.tab')[1])">➕<br>যোগ</button>
+  <button onclick="showPanel('members',document.querySelectorAll('.tab')[2])">👨‍👩‍👧<br>সদস্য</button>
+  <button onclick="showPanel('report',document.querySelectorAll('.tab')[3])">📊<br>রিপোর্ট</button>
+</div></footer>
+
+<div id="settingsModal" class="modal">
+ <div class="modal-box">
+   <h2 style="margin-top:0">⚙️ সেটিংস</h2>
+   <label>পরিবার/অ্যাকাউন্টের নাম</label><input id="familyName">
+   <div class="actions"><button class="primary" onclick="saveSettings()">সেভ</button><button class="secondary" onclick="closeSettings()">বন্ধ</button><button class="danger" onclick="clearAllData()">সব ডাটা মুছুন</button></div>
+   <p class="small">ডাটা এই ফোনের ব্রাউজারের Local Storage-এ সংরক্ষিত থাকে। Backup করলে JSON ফাইল পাওয়া যাবে।</p>
+ </div>
+</div>
+
+<script>
+const KEY="family_account_v1";
+let db=JSON.parse(localStorage.getItem(KEY)||'null')||{transactions:[],members:[],settings:{name:"আমার পরিবার"}};
+db.transactions=Array.isArray(db.transactions)?db.transactions:[]; db.members=Array.isArray(db.members)?db.members:[]; db.settings=db.settings||{name:"আমার পরিবার"};
+function save(){localStorage.setItem(KEY,JSON.stringify(db));renderAll()}
+function money(n){return "৳ "+Number(n||0).toLocaleString("bn-BD",{maximumFractionDigits:2})}
+function today(){return new Date().toISOString().slice(0,10)}
+document.getElementById("date").value=today();
+document.getElementById("reportMonth").value=today().slice(0,7);
+const incomeCategories=["বেতন","ব্যবসা","অন্যান্য আয়"];
+const expenseCategories=["খাবার","বাজার","বাসা/ভাড়া","যাতায়াত","শিক্ষা","চিকিৎসা","বিল","অন্যান্য খরচ"];
+function updateCategories(){
+ const t=document.getElementById("type").value;
+ const list=t==="expense"?expenseCategories:incomeCategories;
+ const c=document.getElementById("category");
+ c.innerHTML=list.map(x=>`<option value="${esc(x)}">${esc(x)}</option>`).join("");
+}
+document.getElementById("type").addEventListener("change",updateCategories);
+updateCategories();
+function showPanel(id,btn){
+ document.querySelectorAll(".panel").forEach(x=>x.classList.remove("active"));document.getElementById(id).classList.add("active");
+ document.querySelectorAll(".tab").forEach(x=>x.classList.remove("active"));if(btn)btn.classList.add("active");
+ if(id==="report")renderReport();
+}
+function addTransaction(){
+ const type=document.getElementById("type").value === "expense" ? "expense" : "income";
+ const amount=Number(String(document.getElementById("amount").value).replace(/,/g,""));
+ const date=document.getElementById("date").value || today();
+ const category=document.getElementById("category").value || (type==="expense"?"অন্যান্য খরচ":"অন্যান্য আয়");
+ if(!Number.isFinite(amount)||amount<=0){alert("পরিমাণ লিখুন");document.getElementById("amount").focus();return}
+ const tx={id:Date.now()+Math.floor(Math.random()*1000),type,date,amount,category,person:document.getElementById("person").value.trim(),note:document.getElementById("note").value.trim()};
+ db.transactions.unshift(tx);
+ save();
+ clearEntry();
+ alert(type==="expense"?"খরচের হিসাব সেভ হয়েছে":"আয়ের হিসাব সেভ হয়েছে");
+}
+function clearEntry(){document.getElementById("amount").value="";document.getElementById("person").value="";document.getElementById("note").value="";document.getElementById("date").value=today()}
+function addMember(){let n=document.getElementById("memberName").value.trim();if(!n)return;db.members.push({id:Date.now(),name:n});document.getElementById("memberName").value="";save()}
+function deleteMember(id){db.members=db.members.filter(x=>x.id!==id);save()}
+function deleteTransaction(id){if(confirm("এই হিসাবটি মুছবেন?")){db.transactions=db.transactions.filter(x=>x.id!==id);save()}}
+function renderAll(){
+ let inc=db.transactions.filter(x=>x.type==="income").reduce((a,x)=>a+x.amount,0),exp=db.transactions.filter(x=>x.type==="expense").reduce((a,x)=>a+x.amount,0);
+ totalIncome.textContent=money(inc);totalExpense.textContent=money(exp);balance.textContent=money(inc-exp);balance.className="stat-value "+(inc-exp<0?"expense":"income");
+ let td=db.transactions.filter(x=>x.date===today()),ti=td.filter(x=>x.type==="income").reduce((a,x)=>a+x.amount,0),te=td.filter(x=>x.type==="expense").reduce((a,x)=>a+x.amount,0);
+ todaySummary.innerHTML=`আজ: <b>${td.length}</b>টি লেনদেন — আয় <span class="income">${money(ti)}</span>, খরচ <span class="expense">${money(te)}</span>`;
+ recentList.innerHTML=db.transactions.slice(0,8).map(rowHTML).join("")||'<div class="empty">এখনও কোনো হিসাব নেই</div>';
+ memberList.innerHTML=db.members.map(m=>`<div class="member"><span>👤 ${esc(m.name)}</span><button class="danger" onclick="deleteMember(${m.id})">মুছুন</button></div>`).join("")||'<div class="empty">কোনো সদস্য যোগ করা হয়নি</div>';
+ allTransactions.innerHTML=db.transactions.map(rowHTML).join("")||'<div class="empty">কোনো লেনদেন নেই</div>';
+ familyName.value=db.settings.name||"আমার পরিবার";
+}
+function rowHTML(x){return `<div class="member"><div><span class="pill ${x.type==="income"?"in":"out"}">${x.type==="income"?"আয়":"খরচ"}</span> <b>${esc(x.category)}</b><div class="small">${esc(x.date)}${x.person?" · "+esc(x.person):""}${x.note?" · "+esc(x.note):""}</div></div><div style="text-align:right"><b class="${x.type==="income"?"income":"expense"}">${money(x.amount)}</b><br><button class="danger" style="padding:4px 7px;font-size:11px" onclick="deleteTransaction(${x.id})">মুছুন</button></div></div>`}
+function renderReport(){
+ const m=document.getElementById("reportMonth").value||today().slice(0,7),arr=db.transactions.filter(x=>x.date.startsWith(m));
+ document.getElementById("printFamilyName").textContent=db.settings.name||"আমার পরিবার";
+ const [yy,mm]=m.split("-"); document.getElementById("printMonth").textContent=`মাস: ${new Date(Number(yy),Number(mm)-1,1).toLocaleDateString("bn-BD",{year:"numeric",month:"long"})}`;
+ let inc=arr.filter(x=>x.type==="income").reduce((a,x)=>a+x.amount,0),exp=arr.filter(x=>x.type==="expense").reduce((a,x)=>a+x.amount,0);
+ let cats={};arr.filter(x=>x.type==="expense").forEach(x=>cats[x.category]=(cats[x.category]||0)+x.amount);
+ reportBox.innerHTML=`<div class="grid2"><div class="card"><div class="small">মাসের আয়</div><h2 class="income">${money(inc)}</h2></div><div class="card"><div class="small">মাসের খরচ</div><h2 class="expense">${money(exp)}</h2></div></div><div class="card" style="margin-top:10px"><b>মাসের ব্যালেন্স: ${money(inc-exp)}</b><hr><b>খরচের বিভাগ</b>${Object.entries(cats).map(([k,v])=>`<div class="member"><span>${esc(k)}</span><b>${money(v)}</b></div>`).join("")||'<div class="empty">খরচ নেই</div>'}</div>`;
+}
+function openSettings(){settingsModal.classList.add("show")}
+function closeSettings(){settingsModal.classList.remove("show")}
+function saveSettings(){db.settings.name=familyName.value.trim()||"আমার পরিবার";save();closeSettings()}
+function clearAllData(){if(confirm("সব হিসাব ও সদস্য মুছে ফেলবেন? এই কাজ ফেরত নেওয়া যাবে না।")){localStorage.removeItem(KEY);location.reload()}}
+function exportData(){const blob=new Blob([JSON.stringify(db,null,2)],{type:"application/json"}),a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="family-account-backup-"+today()+".json";a.click();URL.revokeObjectURL(a.href)}
+function importData(e){const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{let x=JSON.parse(r.result);if(!x.transactions||!x.members)throw 0;db=x;save();alert("Backup Restore হয়েছে")}catch{alert("সঠিক backup ফাইল নয়")}};r.readAsText(f)}
+function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+renderAll();
+if("serviceWorker" in navigator){
+  navigator.serviceWorker.register("sw.js").then(reg=>{
+    const status=document.getElementById("offlineStatus");
+    if(status) status.textContent=navigator.onLine?"● অনলাইন • অফলাইনেও চলবে":"● অফলাইন মোড";
+  }).catch(()=>{
+    const status=document.getElementById("offlineStatus");
+    if(status) status.textContent="● অফলাইন ক্যাশ প্রস্তুত হয়নি";
+  });
+}
+window.addEventListener("online",()=>{const s=document.getElementById("offlineStatus");if(s)s.textContent="● অনলাইন • অফলাইনেও চলবে"});
+window.addEventListener("offline",()=>{const s=document.getElementById("offlineStatus");if(s)s.textContent="● অফলাইন মোড"});
+</script>
+</body>
+</html>
